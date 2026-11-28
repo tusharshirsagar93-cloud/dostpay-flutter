@@ -96,7 +96,7 @@ class _SbpQrScannerScreenState extends ConsumerState<SbpQrScannerScreen> {
               border: Border.all(
                 color: _scannedRaw != null
                     ? const Color(0xFF10B981)
-                    : const Color(0xFF5B6BFF),
+                    : Theme.of(context).colorScheme.primary,
                 width: 2,
               ),
               borderRadius: BorderRadius.circular(22),
@@ -153,7 +153,7 @@ class _SbpQrScannerScreenState extends ConsumerState<SbpQrScannerScreen> {
 
         TextField(
           controller: _merchantCtrl,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Merchant / QR Payload',
             prefixIcon: Icon(Icons.storefront_rounded),
           ),
@@ -173,7 +173,7 @@ class _SbpQrScannerScreenState extends ConsumerState<SbpQrScannerScreen> {
           height: 52,
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF5B6BFF),
+              backgroundColor: Theme.of(context).colorScheme.primary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             onPressed: () {

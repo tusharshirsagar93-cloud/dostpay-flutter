@@ -71,9 +71,9 @@ class _SendHomeScreenState extends ConsumerState<SendHomeScreen> {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: const Color(0xFF131B31),
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF232E4D)),
+            border: Border.all(color: Theme.of(context).dividerColor),
           ),
           child: Row(
             children: [
@@ -85,7 +85,7 @@ class _SendHomeScreenState extends ConsumerState<SendHomeScreen> {
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
           value: _currency,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Destination Currency (Live Rate)',
             prefixIcon: Icon(Icons.public_rounded),
           ),
@@ -111,7 +111,7 @@ class _SendHomeScreenState extends ConsumerState<SendHomeScreen> {
         const SizedBox(height: 12),
         TextField(
           controller: _toCtrl,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Recipient UPI / bKash / Bank ID',
             prefixIcon: Icon(Icons.person_pin_rounded),
           ),
@@ -120,9 +120,9 @@ class _SendHomeScreenState extends ConsumerState<SendHomeScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF131B31),
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF232E4D)),
+            border: Border.all(color: Theme.of(context).dividerColor),
           ),
           child: Column(
             children: [
@@ -131,7 +131,7 @@ class _SendHomeScreenState extends ConsumerState<SendHomeScreen> {
               _row('FX Margin', '₽ ${fxFee.toStringAsFixed(0)}'),
               const SizedBox(height: 6),
               _row('Flat Fee', '₽ ${flatFee.toStringAsFixed(0)}'),
-              const Divider(height: 20, color: Color(0xFF232E4D)),
+              Divider(height: 20, color: Color(0xFF232E4D)),
               Row(
                 children: [
                   const Text('Family Receives', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
@@ -150,7 +150,7 @@ class _SendHomeScreenState extends ConsumerState<SendHomeScreen> {
           height: 52,
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF5B6BFF),
+              backgroundColor: Theme.of(context).colorScheme.primary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             onPressed: () {

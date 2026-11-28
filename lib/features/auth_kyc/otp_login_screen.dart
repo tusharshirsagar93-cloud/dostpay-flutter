@@ -58,7 +58,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
           TextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Phone Number (+7 / +91)',
               prefixIcon: Icon(Icons.phone_android_rounded),
             ),
@@ -68,7 +68,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
             TextField(
               controller: _otpCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: '6-digit OTP Code',
                 prefixIcon: Icon(Icons.lock_outline_rounded),
               ),
@@ -79,7 +79,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
             height: 52,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF5B6BFF),
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
               onPressed: () {
@@ -105,9 +105,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF131B31),
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF232E4D)),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
             child: const Row(
               children: [

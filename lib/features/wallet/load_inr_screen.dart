@@ -36,7 +36,7 @@ class _LoadInrScreenState extends ConsumerState<LoadInrScreen> {
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
           value: _purpose,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'RBI LRS Purpose Code',
             prefixIcon: Icon(Icons.account_balance_rounded),
           ),
@@ -52,7 +52,7 @@ class _LoadInrScreenState extends ConsumerState<LoadInrScreen> {
           controller: _inrCtrl,
           keyboardType: TextInputType.number,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Amount (INR ₹)',
             prefixIcon: Icon(Icons.currency_rupee_rounded),
           ),
@@ -71,9 +71,9 @@ class _LoadInrScreenState extends ConsumerState<LoadInrScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF131B31),
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF232E4D)),
+            border: Border.all(color: Theme.of(context).dividerColor),
           ),
           child: Row(
             children: [
@@ -98,7 +98,7 @@ class _LoadInrScreenState extends ConsumerState<LoadInrScreen> {
           height: 52,
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF5B6BFF),
+              backgroundColor: Theme.of(context).colorScheme.primary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             onPressed: () {
