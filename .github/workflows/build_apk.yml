@@ -22,6 +22,7 @@ jobs:
           flutter create --platforms=android --project-name dostpay_app .
           sed -i 's/id "org.jetbrains.kotlin.android" version "[^"]*"/id "org.jetbrains.kotlin.android" version "1.9.24"/g' android/settings.gradle || true
           sed -i "s/ext.kotlin_version = '[^']*'/ext.kotlin_version = '1.9.24'/g" android/build.gradle || true
+          python3 -c 'm="android/app/src/main/AndroidManifest.xml"; t=open(m).read(); p="<uses-permission android:name=\"android.permission.INTERNET\"/>\n    <uses-permission android:name=\"android.permission.CAMERA\"/>\n    "; open(m,"w").write(t if "CAMERA" in t else t.replace("<application", p+"<application", 1))'
       - run: flutter pub get
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4

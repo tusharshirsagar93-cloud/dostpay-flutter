@@ -1,7 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum UserMode { worker, student }
-enum PlanTier { free, pro }
+enum PlanTier { free, plus, pro }
 
 class TxItem {
   final String title;
@@ -23,14 +24,30 @@ class DostPayState {
   final double rubBalance;
   final bool cardFrozen;
   final bool nfcEnabled;
+  final double rubToInr;
+  final double rubToUsd;
+  final double rubToBdt;
+  final double rubToPkr;
+  final double rubToNpr;
+  final bool isRateLoading;
+  final bool isLiveRate;
+  final String rateUpdatedAt;
   final List<TxItem> transactions;
 
   const DostPayState({
     this.mode = UserMode.worker,
-    this.plan = PlanTier.pro,
-    this.rubBalance = 48500,
+    this.plan = PlanTier.free,
+    this.rubBalance = 48500.0,
     this.cardFrozen = false,
     this.nfcEnabled = true,
+    this.rubToInr = 1.13,
+    this.rubToUsd = 0.011,
+    this.rubToBdt = 1.32,
+    this.rubToPkr = 3.05,
+    this.rubToNpr = 1.81,
+    this.isRateLoading = false,
+    this.isLiveRate = false,
+    this.rateUpdatedAt = 'Cached',
     this.transactions = const [
       TxItem(
         title: 'Pyaterochka Grocery',
@@ -59,6 +76,14 @@ class DostPayState {
     double? rubBalance,
     bool? cardFrozen,
     bool? nfcEnabled,
+    double? rubToInr,
+    double? rubToUsd,
+    double? rubToBdt,
+    double? rubToPkr,
+    double? rubToNpr,
+    bool? isRateLoading,
+    bool? isLiveRate,
+    String? rateUpdatedAt,
     List<TxItem>? transactions,
   }) {
     return DostPayState(
@@ -67,13 +92,79 @@ class DostPayState {
       rubBalance: rubBalance ?? this.rubBalance,
       cardFrozen: cardFrozen ?? this.cardFrozen,
       nfcEnabled: nfcEnabled ?? this.nfcEnabled,
+      rubToInr: rubToInr ?? this.rubToInr,
+      rubToUsd: rubToUsd ?? this.rubToUsd,
+      rubToBdt: rubToBdt ?? this.rubToBdt,
+      rubToPkr: rubToPkr ?? this.rubToPkr,
+      rubToNpr: rubToNpr ?? this.rubToNpr,
+      isRateLoading: isRateLoading ?? this.isRateLoading,
+      isLiveRate: isLiveRate ?? this.isLiveRate,
+      rateUpdatedAt: rateUpdatedAt ?? this.rateUpdatedAt,
       transactions: transactions ?? this.transactions,
     );
   }
 }
 
 class DostPayNotifier extends StateNotifier<DostPayState> {
-  DostPayNotifier() : super(const DostPayState());
+  DostPayNotifier() : super(const DostPayState()) {
+    fetchLiveRates();
+  }
+
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 7),
+      receiveTimeout: const Duration(seconds: 7),
+    ),
+  );
+
+  Future<void> fetchLiveRates() async {
+    state = state.copyWith(isRateLoading: true);
+    try {
+      final res = await _dio.get('https://open.er-api.com/v6/latest/RUB');
+      final rates = res.data?['rates'] as Map<String, dynamic>?;
+      if (rates != null && rates['INR'] != null) {
+        final now = DateTime.now();
+        final hh = now.hour.toString().padLeft(2, '0');
+        final mm = now.minute.toString().padLeft(2, '0');
+        state = state.copyWith(
+          rubToInr: (rates['INR'] as num).toDouble(),
+          rubToUsd: (rates['USD'] as num?)?.toDouble() ?? state.rubToUsd,
+          rubToBdt: (rates['BDT'] as num?)?.toDouble() ?? state.rubToBdt,
+          rubToPkr: (rates['PKR'] as num?)?.toDouble() ?? state.rubToPkr,
+          rubToNpr: (rates['NPR'] as num?)?.toDouble() ?? state.rubToNpr,
+          isRateLoading: false,
+          isLiveRate: true,
+          rateUpdatedAt: '$hh:$mm',
+        );
+        return;
+      }
+    } catch (_) {}
+
+    try {
+      final res2 = await _dio.get(
+        'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/rub.json',
+      );
+      final rub = res2.data?['rub'] as Map<String, dynamic>?;
+      if (rub != null && rub['inr'] != null) {
+        final now = DateTime.now();
+        final hh = now.hour.toString().padLeft(2, '0');
+        final mm = now.minute.toString().padLeft(2, '0');
+        state = state.copyWith(
+          rubToInr: (rub['inr'] as num).toDouble(),
+          rubToUsd: (rub['usd'] as num?)?.toDouble() ?? state.rubToUsd,
+          rubToBdt: (rub['bdt'] as num?)?.toDouble() ?? state.rubToBdt,
+          rubToPkr: (rub['pkr'] as num?)?.toDouble() ?? state.rubToPkr,
+          rubToNpr: (rub['npr'] as num?)?.toDouble() ?? state.rubToNpr,
+          isRateLoading: false,
+          isLiveRate: true,
+          rateUpdatedAt: '$hh:$mm',
+        );
+        return;
+      }
+    } catch (_) {}
+
+    state = state.copyWith(isRateLoading: false);
+  }
 
   void toggleMode(UserMode mode) => state = state.copyWith(mode: mode);
   void togglePlan(PlanTier plan) => state = state.copyWith(plan: plan);
@@ -115,7 +206,8 @@ class DostPayNotifier extends StateNotifier<DostPayState> {
   }
 
   void loadInr(double inrAmt, String purposeCode) {
-    final rubAdded = inrAmt / 1.13;
+    final rate = state.rubToInr > 0 ? state.rubToInr : 1.13;
+    final rubAdded = inrAmt / rate;
     state = state.copyWith(
       rubBalance: state.rubBalance + rubAdded,
       transactions: [
