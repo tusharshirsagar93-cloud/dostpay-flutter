@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,3 +32,12 @@ jobs:
         with:
           name: dostpay-app-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
+      - name: Publish Direct APK Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-debug.apk DostPay-v1-b${GITHUB_RUN_NUMBER}.apk
+          gh release create "dostpay-b${GITHUB_RUN_NUMBER}" "DostPay-v1-b${GITHUB_RUN_NUMBER}.apk" \
+            --title "DostPay APK Build #${GITHUB_RUN_NUMBER}" \
+            --notes "Direct APK download (no zip)." \
+            --latest

@@ -35,7 +35,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.currency_ruble_rounded, color: Colors.white),
+                child: const Center(child: Text('DP', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 0.6))),
               ),
               const SizedBox(width: 10),
               const Expanded(
@@ -77,10 +77,18 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton(
-                onPressed: () => Navigator.pushNamed(context, '/login'),
-                icon: const Icon(Icons.verified_user_outlined, size: 22),
-                tooltip: 'KYC & Login',
+              GestureDetector(
+                onTap: () => Navigator.pushNamed(context, '/login'),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF131B31),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFF5B6BFF).withOpacity(0.6)),
+                  ),
+                  child: const Icon(Icons.person_rounded, size: 20, color: Color(0xFF8C9AFF)),
+                ),
               ),
             ],
           ),

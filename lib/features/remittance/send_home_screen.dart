@@ -13,46 +13,88 @@ class SendHomeScreen extends ConsumerStatefulWidget {
 class _SendHomeScreenState extends ConsumerState<SendHomeScreen> {
   String _currency = 'INR';
   final _rubCtrl = TextEditingController(text: '15000');
-  final _recipCtrl = TextEditingController(text: 'maa.sharma@okicici');
+  final _toCtrl = TextEditingController(text: 'maa.sharma@okicici');
 
-  static const _rates = {
-    'INR': 1.13,
-    'BDT': 1.28,
-    'NPR': 1.44,
-    'PKR': 3.02,
-    'LKR': 3.20,
-    'KES': 1.42,
-  };
+  @override
+  void dispose() {
+    _rubCtrl.dispose();
+    _toCtrl.dispose();
+    super.dispose();
+  }
+
+  double _rateFor(DostPayState s) {
+    switch (_currency) {
+      case 'BDT':
+        return s.rubToBdt;
+      case 'PKR':
+        return s.rubToPkr;
+      case 'NPR':
+        return s.rubToNpr;
+      default:
+        return s.rubToInr;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(dostPayProvider);
+    final state = ref.watch(dostPayProvider);
     final notifier = ref.read(dostPayProvider.notifier);
-    final rub = double.tryParse(_rubCtrl.text) ?? 0;
-    final marginPct = s.plan == PlanTier.pro ? 0.001 : 0.008;
-    final flatFee = s.plan == PlanTier.pro ? 50.0 : 120.0;
-    final marginRub = rub * marginPct;
-    final netRub = (rub - flatFee - marginRub).clamp(0, double.infinity);
-    final payout = netRub * (_rates[_currency] ?? 1.0);
+    final rate = _rateFor(state);
+    final rubAmt = double.tryParse(_rubCtrl.text.trim()) ?? 0;
+    final isPro = state.plan == PlanTier.pro;
+    final fxFee = rubAmt * (isPro ? 0.001 : 0.008);
+    final flatFee = isPro ? 50.0 : 120.0;
+    final netRub = (rubAmt - fxFee - flatFee).clamp(0.0, double.infinity);
+    final payout = netRub * rate;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Send Money Home (RUB → Asia/Africa)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
-        SegmentedButton<PlanTier>(
-          segments: const [
-            ButtonSegment(value: PlanTier.free, label: Text('Free (0.80% + ₽120)')),
-            ButtonSegment(value: PlanTier.pro, label: Text('Pro (0.10% + ₽50)')),
+        Row(
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Send Money Home', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  Text('Instant UPI / bKash / Easypaisa payout', style: TextStyle(fontSize: 12.5, color: Color(0xFF8B98B8))),
+                ],
+              ),
+            ),
+            IconButton.filledTonal(
+              onPressed: state.isRateLoading ? null : () => notifier.fetchLiveRates(),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
           ],
-          selected: {s.plan},
-          onSelectionChanged: (v) => notifier.togglePlan(v.first),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: const Color(0xFF131B31),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF232E4D)),
+          ),
+          child: Row(
+            children: [
+              _tierBtn('Free (0.8% + ₽120)', !isPro, () => notifier.togglePlan(PlanTier.free)),
+              _tierBtn('Pro (0.1% + ₽50)', isPro, () => notifier.togglePlan(PlanTier.pro)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         DropdownButtonFormField<String>(
           value: _currency,
-          decoration: const InputDecoration(labelText: 'Destination Currency', border: OutlineInputBorder()),
-          items: _rates.keys.map((c) => DropdownMenuItem(value: c, child: Text('$c (1 RUB = ${_rates[c]})'))).toList(),
+          decoration: const InputDecoration(
+            labelText: 'Destination Currency (Live Rate)',
+            prefixIcon: Icon(Icons.public_rounded),
+          ),
+          items: [
+            DropdownMenuItem(value: 'INR', child: Text('INR — India (1 RUB = ₹${state.rubToInr.toStringAsFixed(4)})')),
+            DropdownMenuItem(value: 'BDT', child: Text('BDT — Bangladesh (1 RUB = ৳${state.rubToBdt.toStringAsFixed(3)})')),
+            DropdownMenuItem(value: 'PKR', child: Text('PKR — Pakistan (1 RUB = ₨${state.rubToPkr.toStringAsFixed(3)})')),
+            DropdownMenuItem(value: 'NPR', child: Text('NPR — Nepal (1 RUB = ₨${state.rubToNpr.toStringAsFixed(3)})')),
+          ],
           onChanged: (v) => setState(() => _currency = v ?? 'INR'),
         ),
         const SizedBox(height: 12),
@@ -60,48 +102,101 @@ class _SendHomeScreenState extends ConsumerState<SendHomeScreen> {
           controller: _rubCtrl,
           keyboardType: TextInputType.number,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'You Send (RUB ₽)', border: OutlineInputBorder()),
+          decoration: InputDecoration(
+            labelText: 'You Send (RUB ₽)',
+            prefixIcon: const Icon(Icons.currency_ruble_rounded),
+            helperText: 'Available: ₽${state.rubBalance.toStringAsFixed(0)}',
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
-          controller: _recipCtrl,
-          decoration: const InputDecoration(labelText: 'Recipient UPI / bKash / M-Pesa', border: OutlineInputBorder()),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              children: [
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Text('FX Margin:'),
-                  Text('₽ ${marginRub.toStringAsFixed(0)}'),
-                ]),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Text('Flat Fee:'),
-                  Text('₽ ${flatFee.toStringAsFixed(0)}'),
-                ]),
-                const Divider(),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Text('Family Receives:', style: TextStyle(fontWeight: FontWeight.bold)),
-                  Text('${payout.toStringAsFixed(0)} $_currency', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
-                ]),
-              ],
-            ),
+          controller: _toCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Recipient UPI / bKash / Bank ID',
+            prefixIcon: Icon(Icons.person_pin_rounded),
           ),
         ),
-        const SizedBox(height: 14),
-        FilledButton(
-          onPressed: () {
-            final ok = notifier.sendHome(_recipCtrl.text, _currency, rub, payout.toDouble());
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(ok ? 'Sent ${payout.toStringAsFixed(0)} $_currency!' : 'Insufficient RUB balance')),
-            );
-            if (ok) widget.onDone();
-          },
-          child: const Text('Send Money Home Now'),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF131B31),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFF232E4D)),
+          ),
+          child: Column(
+            children: [
+              _row('Live Rate (${state.rateUpdatedAt})', '1 RUB = ${rate.toStringAsFixed(4)} $_currency'),
+              const SizedBox(height: 6),
+              _row('FX Margin', '₽ ${fxFee.toStringAsFixed(0)}'),
+              const SizedBox(height: 6),
+              _row('Flat Fee', '₽ ${flatFee.toStringAsFixed(0)}'),
+              const Divider(height: 20, color: Color(0xFF232E4D)),
+              Row(
+                children: [
+                  const Text('Family Receives', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                  const Spacer(),
+                  Text(
+                    '${payout.toStringAsFixed(0)} $_currency',
+                    style: const TextStyle(color: Color(0xFF34D399), fontWeight: FontWeight.w800, fontSize: 18),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          height: 52,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF5B6BFF),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            onPressed: () {
+              final ok = notifier.sendHome(_toCtrl.text.trim(), _currency, rubAmt, payout);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(ok ? 'Sent ${payout.toStringAsFixed(0)} $_currency!' : 'Min ₽200 or insufficient balance')),
+              );
+              if (ok) widget.onDone();
+            },
+            icon: const Icon(Icons.send_rounded),
+            label: const Text('Send Money Home Now', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+          ),
         ),
       ],
     );
   }
+
+  Widget _tierBtn(String label, bool active, VoidCallback onTap) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFF10B981) : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: active ? Colors.black : const Color(0xFF8B98B8),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(String k, String v) => Row(
+        children: [
+          Text(k, style: const TextStyle(color: Color(0xFF8B98B8), fontSize: 13)),
+          const Spacer(),
+          Text(v, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        ],
+      );
 }

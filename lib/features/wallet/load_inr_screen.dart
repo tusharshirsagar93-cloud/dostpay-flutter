@@ -11,46 +11,107 @@ class LoadInrScreen extends ConsumerStatefulWidget {
 }
 
 class _LoadInrScreenState extends ConsumerState<LoadInrScreen> {
+  String _purpose = 'S1301 — Student Living Expenses';
   final _inrCtrl = TextEditingController(text: '10000');
-  String _purpose = 'S1301';
+
+  @override
+  void dispose() {
+    _inrCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final inr = double.tryParse(_inrCtrl.text) ?? 0;
-    final rub = inr / 1.13;
+    final state = ref.watch(dostPayProvider);
+    final notifier = ref.read(dostPayProvider.notifier);
+    final inr = double.tryParse(_inrCtrl.text.trim()) ?? 0;
+    final rate = state.rubToInr > 0 ? state.rubToInr : 1.13;
+    final rubAdded = inr / rate;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Load Wallet from India (RBI LRS)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
+        const Text('Load Wallet via Indian UPI', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Text('RBI LRS compliant instant INR → RUB conversion', style: TextStyle(fontSize: 12.5, color: Color(0xFF8B98B8))),
+        const SizedBox(height: 16),
         DropdownButtonFormField<String>(
           value: _purpose,
-          decoration: const InputDecoration(labelText: 'Purpose Code', border: OutlineInputBorder()),
+          decoration: const InputDecoration(
+            labelText: 'RBI LRS Purpose Code',
+            prefixIcon: Icon(Icons.account_balance_rounded),
+          ),
           items: const [
-            DropdownMenuItem(value: 'S1301', child: Text('S1301 — Student Living Expenses')),
-            DropdownMenuItem(value: 'S0305', child: Text('S0305 — University Tuition Fee')),
+            DropdownMenuItem(value: 'S1301 — Student Living Expenses', child: Text('S1301 — Student Living Expenses')),
+            DropdownMenuItem(value: 'S0305 — Family Maintenance', child: Text('S0305 — Family Maintenance')),
+            DropdownMenuItem(value: 'S0023 — Travel & Relocation', child: Text('S0023 — Travel & Relocation')),
           ],
-          onChanged: (v) => setState(() => _purpose = v ?? 'S1301'),
+          onChanged: (v) => setState(() => _purpose = v ?? _purpose),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _inrCtrl,
           keyboardType: TextInputType.number,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Amount (INR ₹)', border: OutlineInputBorder()),
+          decoration: const InputDecoration(
+            labelText: 'Amount (INR ₹)',
+            prefixIcon: Icon(Icons.currency_rupee_rounded),
+          ),
         ),
         const SizedBox(height: 12),
-        Text('Credited @ 1 RUB = ₹1.13: ₽ ${rub.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        Wrap(
+          spacing: 8,
+          children: ['5000', '10000', '25000', '50000'].map((amt) {
+            return ActionChip(
+              label: Text('₹$amt'),
+              onPressed: () => setState(() => _inrCtrl.text = amt),
+            );
+          }).toList(),
+        ),
         const SizedBox(height: 16),
-        FilledButton(
-          onPressed: () {
-            if (inr < 500) return;
-            ref.read(dostPayProvider.notifier).loadInr(inr, _purpose);
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added ₽${rub.toStringAsFixed(0)}!')));
-            widget.onDone();
-          },
-          child: const Text('Pay via Indian UPI (Sandbox)'),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF131B31),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFF232E4D)),
+          ),
+          child: Row(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Live Rate: 1 RUB = ₹${rate.toStringAsFixed(4)}', style: const TextStyle(color: Color(0xFF8B98B8), fontSize: 12.5)),
+                  const SizedBox(height: 4),
+                  const Text('You Receive in Wallet', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                '₽ ${rubAdded.toStringAsFixed(0)}',
+                style: const TextStyle(color: Color(0xFF34D399), fontWeight: FontWeight.w800, fontSize: 22),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          height: 52,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF5B6BFF),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            onPressed: () {
+              if (inr <= 0) return;
+              notifier.loadInr(inr, _purpose.split(' ').first);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Credited ₽${rubAdded.toStringAsFixed(0)} from ₹${inr.toStringAsFixed(0)}!')),
+              );
+              widget.onDone();
+            },
+            icon: const Icon(Icons.bolt_rounded),
+            label: const Text('Pay via Indian UPI', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+          ),
         ),
       ],
     );
