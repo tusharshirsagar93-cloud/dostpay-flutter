@@ -118,7 +118,7 @@ class DostPayApp extends ConsumerWidget {
       title: 'DostPay',
       debugShowCheckedModeBanner: false,
       theme: isDark ? darkTheme : lightTheme,
-      home: st.isLoggedIn ? const MainShell() : const OtpLoginScreen(),
+      home: !st.isReady ? const Scaffold(body: Center(child: CircularProgressIndicator())) : (st.isLoggedIn ? const MainShell() : const OtpLoginScreen()),
       routes: {
         '/login': (_) => const OtpLoginScreen(),
       },

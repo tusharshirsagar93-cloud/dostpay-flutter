@@ -1,8 +1,46 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 enum UserMode { worker, student }
 enum PlanTier { free, plus, pro }
+
+class LinkedCard {
+  final String id;
+  final String brand;
+  final String holder;
+  final String number;
+  final String expiry;
+  final String cvv;
+
+  const LinkedCard({
+    required this.id,
+    required this.brand,
+    required this.holder,
+    required this.number,
+    required this.expiry,
+    required this.cvv,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'brand': brand,
+        'holder': holder,
+        'number': number,
+        'expiry': expiry,
+        'cvv': cvv,
+      };
+
+  factory LinkedCard.fromJson(Map<String, dynamic> m) => LinkedCard(
+        id: m['id'] ?? '',
+        brand: m['brand'] ?? 'MIR',
+        holder: m['holder'] ?? '',
+        number: m['number'] ?? '',
+        expiry: m['expiry'] ?? '',
+        cvv: m['cvv'] ?? '',
+      );
+}
 
 class TxItem {
   final String title;
@@ -19,6 +57,7 @@ class TxItem {
 }
 
 class DostPayState {
+  final bool isReady;
   final UserMode mode;
   final PlanTier plan;
   final double rubBalance;
@@ -34,10 +73,20 @@ class DostPayState {
   final bool isDarkMode;
   final bool isLoggedIn;
   final bool kycVerified;
+  final String phone;
+  final String fullName;
+  final String kycDocType;
+  final String kycDocNumber;
+  final String bankCountry;
+  final String bankName;
+  final String bankAccount;
   final String rateUpdatedAt;
+  final List<LinkedCard> cards;
+  final int activeCardIndex;
   final List<TxItem> transactions;
 
   const DostPayState({
+    this.isReady = false,
     this.mode = UserMode.worker,
     this.plan = PlanTier.free,
     this.rubBalance = 48500.0,
@@ -53,7 +102,25 @@ class DostPayState {
     this.isDarkMode = false,
     this.isLoggedIn = false,
     this.kycVerified = false,
+    this.phone = '+7 999 412 8810',
+    this.fullName = '',
+    this.kycDocType = '',
+    this.kycDocNumber = '',
+    this.bankCountry = 'India',
+    this.bankName = 'State Bank of India (SBI)',
+    this.bankAccount = '',
     this.rateUpdatedAt = 'Cached',
+    this.cards = const [
+      LinkedCard(
+        id: 'c1',
+        brand: 'MIR',
+        holder: 'AARAV SHARMA',
+        number: '2200701488214829',
+        expiry: '11/29',
+        cvv: '842',
+      ),
+    ],
+    this.activeCardIndex = 0,
     this.transactions = const [
       TxItem(
         title: 'Pyaterochka Grocery',
@@ -77,6 +144,7 @@ class DostPayState {
   });
 
   DostPayState copyWith({
+    bool? isReady,
     UserMode? mode,
     PlanTier? plan,
     double? rubBalance,
@@ -92,10 +160,20 @@ class DostPayState {
     bool? isDarkMode,
     bool? isLoggedIn,
     bool? kycVerified,
+    String? phone,
+    String? fullName,
+    String? kycDocType,
+    String? kycDocNumber,
+    String? bankCountry,
+    String? bankName,
+    String? bankAccount,
     String? rateUpdatedAt,
+    List<LinkedCard>? cards,
+    int? activeCardIndex,
     List<TxItem>? transactions,
   }) {
     return DostPayState(
+      isReady: isReady ?? this.isReady,
       mode: mode ?? this.mode,
       plan: plan ?? this.plan,
       rubBalance: rubBalance ?? this.rubBalance,
@@ -111,7 +189,16 @@ class DostPayState {
       isDarkMode: isDarkMode ?? this.isDarkMode,
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
       kycVerified: kycVerified ?? this.kycVerified,
+      phone: phone ?? this.phone,
+      fullName: fullName ?? this.fullName,
+      kycDocType: kycDocType ?? this.kycDocType,
+      kycDocNumber: kycDocNumber ?? this.kycDocNumber,
+      bankCountry: bankCountry ?? this.bankCountry,
+      bankName: bankName ?? this.bankName,
+      bankAccount: bankAccount ?? this.bankAccount,
       rateUpdatedAt: rateUpdatedAt ?? this.rateUpdatedAt,
+      cards: cards ?? this.cards,
+      activeCardIndex: activeCardIndex ?? this.activeCardIndex,
       transactions: transactions ?? this.transactions,
     );
   }
@@ -119,15 +206,54 @@ class DostPayState {
 
 class DostPayNotifier extends StateNotifier<DostPayState> {
   DostPayNotifier() : super(const DostPayState()) {
+    _loadSavedState();
     fetchLiveRates();
   }
 
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Dio _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 7),
       receiveTimeout: const Duration(seconds: 7),
     ),
   );
+
+  Future<void> _loadSavedState() async {
+    try {
+      final logged = await _storage.read(key: 'dp_logged_in') == 'true';
+      final kyc = await _storage.read(key: 'dp_kyc_verified') == 'true';
+      final phone = await _storage.read(key: 'dp_phone');
+      final name = await _storage.read(key: 'dp_full_name');
+      final docType = await _storage.read(key: 'dp_kyc_type');
+      final docNum = await _storage.read(key: 'dp_kyc_num');
+      final bCountry = await _storage.read(key: 'dp_bank_country');
+      final bName = await _storage.read(key: 'dp_bank_name');
+      final bAcc = await _storage.read(key: 'dp_bank_acc');
+      final cardsJson = await _storage.read(key: 'dp_cards');
+      List<LinkedCard>? savedCards;
+      if (cardsJson != null && cardsJson.isNotEmpty) {
+        final decoded = jsonDecode(cardsJson) as List<dynamic>;
+        savedCards = decoded
+            .map((e) => LinkedCard.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      state = state.copyWith(
+        isReady: true,
+        isLoggedIn: logged,
+        kycVerified: kyc,
+        phone: phone ?? state.phone,
+        fullName: name ?? state.fullName,
+        kycDocType: docType ?? state.kycDocType,
+        kycDocNumber: docNum ?? state.kycDocNumber,
+        bankCountry: bCountry ?? state.bankCountry,
+        bankName: bName ?? state.bankName,
+        bankAccount: bAcc ?? state.bankAccount,
+        cards: (savedCards != null && savedCards.isNotEmpty) ? savedCards : null,
+      );
+    } catch (_) {
+      state = state.copyWith(isReady: true);
+    }
+  }
 
   Future<void> fetchLiveRates() async {
     state = state.copyWith(isRateLoading: true);
@@ -151,30 +277,6 @@ class DostPayNotifier extends StateNotifier<DostPayState> {
         return;
       }
     } catch (_) {}
-
-    try {
-      final res2 = await _dio.get(
-        'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/rub.json',
-      );
-      final rub = res2.data?['rub'] as Map<String, dynamic>?;
-      if (rub != null && rub['inr'] != null) {
-        final now = DateTime.now();
-        final hh = now.hour.toString().padLeft(2, '0');
-        final mm = now.minute.toString().padLeft(2, '0');
-        state = state.copyWith(
-          rubToInr: (rub['inr'] as num).toDouble(),
-          rubToUsd: (rub['usd'] as num?)?.toDouble() ?? state.rubToUsd,
-          rubToBdt: (rub['bdt'] as num?)?.toDouble() ?? state.rubToBdt,
-          rubToPkr: (rub['pkr'] as num?)?.toDouble() ?? state.rubToPkr,
-          rubToNpr: (rub['npr'] as num?)?.toDouble() ?? state.rubToNpr,
-          isRateLoading: false,
-          isLiveRate: true,
-          rateUpdatedAt: '$hh:$mm',
-        );
-        return;
-      }
-    } catch (_) {}
-
     state = state.copyWith(isRateLoading: false);
   }
 
@@ -183,9 +285,69 @@ class DostPayNotifier extends StateNotifier<DostPayState> {
   void toggleFreeze() => state = state.copyWith(cardFrozen: !state.cardFrozen);
   void toggleNfc() => state = state.copyWith(nfcEnabled: !state.nfcEnabled);
   void toggleTheme() => state = state.copyWith(isDarkMode: !state.isDarkMode);
-  void signIn() => state = state.copyWith(isLoggedIn: true);
-  void signOut() => state = state.copyWith(isLoggedIn: false);
-  void completeKyc() => state = state.copyWith(kycVerified: true);
+  void selectCard(int idx) => state = state.copyWith(activeCardIndex: idx);
+
+  Future<void> signIn(String phone) async {
+    state = state.copyWith(isLoggedIn: true, phone: phone);
+    await _storage.write(key: 'dp_logged_in', value: 'true');
+    await _storage.write(key: 'dp_phone', value: phone);
+  }
+
+  Future<void> signOut() async {
+    state = state.copyWith(isLoggedIn: false);
+    await _storage.write(key: 'dp_logged_in', value: 'false');
+  }
+
+  Future<void> saveBank(String country, String bank, String acc) async {
+    state = state.copyWith(bankCountry: country, bankName: bank, bankAccount: acc);
+    await _storage.write(key: 'dp_bank_country', value: country);
+    await _storage.write(key: 'dp_bank_name', value: bank);
+    await _storage.write(key: 'dp_bank_acc', value: acc);
+  }
+
+  Future<void> completeKyc({
+    required String fullName,
+    required String docType,
+    required String docNumber,
+  }) async {
+    state = state.copyWith(
+      kycVerified: true,
+      fullName: fullName,
+      kycDocType: docType,
+      kycDocNumber: docNumber,
+    );
+    await _storage.write(key: 'dp_kyc_verified', value: 'true');
+    await _storage.write(key: 'dp_full_name', value: fullName);
+    await _storage.write(key: 'dp_kyc_type', value: docType);
+    await _storage.write(key: 'dp_kyc_num', value: docNumber);
+  }
+
+  Future<void> addCard(String holder, String rawNumber, String expiry, String cvv) async {
+    final numClean = rawNumber.replaceAll(RegExp(r'\D'), '');
+    final brand = numClean.startsWith('22')
+        ? 'MIR'
+        : numClean.startsWith('4')
+            ? 'VISA'
+            : numClean.startsWith('5')
+                ? 'MASTERCARD'
+                : 'RUPAY';
+    final next = [
+      ...state.cards,
+      LinkedCard(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        brand: brand,
+        holder: holder.toUpperCase(),
+        number: numClean,
+        expiry: expiry,
+        cvv: cvv,
+      ),
+    ];
+    state = state.copyWith(cards: next, activeCardIndex: next.length - 1);
+    await _storage.write(
+      key: 'dp_cards',
+      value: jsonEncode(next.map((c) => c.toJson()).toList()),
+    );
+  }
 
   bool payQr(String merchant, double rubAmt) {
     if (state.cardFrozen || rubAmt <= 0 || rubAmt > state.rubBalance) return false;
