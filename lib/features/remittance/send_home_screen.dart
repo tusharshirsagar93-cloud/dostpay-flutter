@@ -131,13 +131,15 @@ class _SendHomeScreenState extends ConsumerState<SendHomeScreen> {
               _row('FX Margin', '₽ ${fxFee.toStringAsFixed(0)}'),
               const SizedBox(height: 6),
               _row('Flat Fee', '₽ ${flatFee.toStringAsFixed(0)}'),
+              const SizedBox(height: 6),
+              _row('Net Rubles Converted', '₽ ${netRub.toStringAsFixed(0)}'),
               Divider(height: 20, color: Color(0xFF232E4D)),
               Row(
                 children: [
                   const Text('Family Receives', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                   const Spacer(),
                   Text(
-                    '${payout.toStringAsFixed(0)} $_currency',
+                    '${payout.toStringAsFixed(0)} $_currency (₽${netRub.toStringAsFixed(0)})',
                     style: const TextStyle(color: Color(0xFF34D399), fontWeight: FontWeight.w800, fontSize: 18),
                   ),
                 ],
