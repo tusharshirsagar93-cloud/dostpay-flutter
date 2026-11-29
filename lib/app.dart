@@ -13,7 +13,8 @@ class DostPayApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isDark = ref.watch(dostPayProvider).isDarkMode;
+    final st = ref.watch(dostPayProvider);
+    final isDark = st.isDarkMode;
     const primary = Color(0xFF2563EB);
 
     final lightTheme = ThemeData(
@@ -117,7 +118,7 @@ class DostPayApp extends ConsumerWidget {
       title: 'DostPay',
       debugShowCheckedModeBanner: false,
       theme: isDark ? darkTheme : lightTheme,
-      home: const MainShell(),
+      home: st.isLoggedIn ? const MainShell() : const OtpLoginScreen(),
       routes: {
         '/login': (_) => const OtpLoginScreen(),
       },

@@ -32,6 +32,8 @@ class DostPayState {
   final bool isRateLoading;
   final bool isLiveRate;
   final bool isDarkMode;
+  final bool isLoggedIn;
+  final bool kycVerified;
   final String rateUpdatedAt;
   final List<TxItem> transactions;
 
@@ -49,6 +51,8 @@ class DostPayState {
     this.isRateLoading = false,
     this.isLiveRate = false,
     this.isDarkMode = false,
+    this.isLoggedIn = false,
+    this.kycVerified = false,
     this.rateUpdatedAt = 'Cached',
     this.transactions = const [
       TxItem(
@@ -86,6 +90,8 @@ class DostPayState {
     bool? isRateLoading,
     bool? isLiveRate,
     bool? isDarkMode,
+    bool? isLoggedIn,
+    bool? kycVerified,
     String? rateUpdatedAt,
     List<TxItem>? transactions,
   }) {
@@ -103,6 +109,8 @@ class DostPayState {
       isRateLoading: isRateLoading ?? this.isRateLoading,
       isLiveRate: isLiveRate ?? this.isLiveRate,
       isDarkMode: isDarkMode ?? this.isDarkMode,
+      isLoggedIn: isLoggedIn ?? this.isLoggedIn,
+      kycVerified: kycVerified ?? this.kycVerified,
       rateUpdatedAt: rateUpdatedAt ?? this.rateUpdatedAt,
       transactions: transactions ?? this.transactions,
     );
@@ -175,6 +183,9 @@ class DostPayNotifier extends StateNotifier<DostPayState> {
   void toggleFreeze() => state = state.copyWith(cardFrozen: !state.cardFrozen);
   void toggleNfc() => state = state.copyWith(nfcEnabled: !state.nfcEnabled);
   void toggleTheme() => state = state.copyWith(isDarkMode: !state.isDarkMode);
+  void signIn() => state = state.copyWith(isLoggedIn: true);
+  void signOut() => state = state.copyWith(isLoggedIn: false);
+  void completeKyc() => state = state.copyWith(kycVerified: true);
 
   bool payQr(String merchant, double rubAmt) {
     if (state.cardFrozen || rubAmt <= 0 || rubAmt > state.rubBalance) return false;
